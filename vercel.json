@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/reset.ts": {
+      "maxDuration": 60
+    }
+  }
+}
