@@ -1,4 +1,4 @@
-import type { AuthUser, MatchItem, SwipeItem } from "./types";
+import type { AuthUser, MatchItem, OtherUser, SwipeItem } from "./types";
 
 const TOKEN_KEY = "tauschswipe_token";
 
@@ -55,10 +55,12 @@ export const api = {
     }),
   items: (mode: "full" | "inprogress") => request<{ items: SwipeItem[]; done: boolean }>(`/api/items?mode=${mode}`),
   swipe: (itemId: string, direction: "like" | "pass") =>
-    request<{ ok: true; isMatch: boolean }>("/api/swipe", {
+    request<{ ok: true; isMatch: boolean; matchedWith: string[] }>("/api/swipe", {
       method: "POST",
       body: JSON.stringify({ itemId, direction }),
     }),
   reset: () => request<{ ok: true; clearedCount: number }>("/api/reset", { method: "POST" }),
-  matches: () => request<{ matches: MatchItem[] }>("/api/matches"),
+  users: () => request<{ users: OtherUser[] }>("/api/users"),
+  matches: (withUserId: string) =>
+    request<{ matches: MatchItem[] }>(`/api/matches?withUserId=${encodeURIComponent(withUserId)}`),
 };

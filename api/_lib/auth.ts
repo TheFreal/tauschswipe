@@ -32,19 +32,3 @@ export async function requireSession(req: VercelRequest): Promise<SessionPayload
     throw new AuthError("invalid or expired token");
   }
 }
-
-export function getAllowedUsers(): string[] {
-  return (process.env.JELLYFIN_ALLOWED_USERS ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
-
-export function isAllowedUser(username: string): boolean {
-  return getAllowedUsers().some((allowed) => allowed.toLowerCase() === username.toLowerCase());
-}
-
-export function getPartnerUsername(username: string): string | null {
-  const partner = getAllowedUsers().find((allowed) => allowed.toLowerCase() !== username.toLowerCase());
-  return partner ?? null;
-}

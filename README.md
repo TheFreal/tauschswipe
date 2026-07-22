@@ -1,10 +1,12 @@
 # TauschSwipe
 
-Tinder-artige Web-App, um zu zweit per Swipe durch die Filme/Serien eines gemeinsamen Jellyfin-Servers zu blättern.
-Rechts wischen = gefällt mir, links = nicht interessiert. Liken beide denselben Titel, ist es ein **Match**.
+Tinder-artige Web-App, um per Swipe durch die Filme/Serien eines gemeinsamen Jellyfin-Servers zu blättern.
+Rechts wischen = gefällt mir, links = nicht interessiert. Liken zwei Personen denselben Titel, ist es ein **Match**.
 
 Es gibt zwei Swipe-Modi (oben umschaltbar): nur bereits begonnene Serien, oder der komplette Katalog.
 Über den **Reset**-Button kann jede Person ihre eigene Swipe-Historie jederzeit löschen und von vorne beginnen.
+Unter **Matches** wählt man aus, mit wem man die eigenen Matches vergleichen möchte — jede:r Jellyfin-Nutzer:in
+kann sich einloggen, es gibt keine feste Zwei-Personen-Zuordnung.
 
 ## Architektur
 
@@ -14,10 +16,11 @@ schlanken Vercel-Serverless-Functions unter `api/`, die nur als Proxy zu Jellyfi
 
 Login läuft komplett über die Seite: Beim Einloggen wird das Passwort live gegen Jellyfin geprüft und der dabei
 erhaltene persönliche Zugriffstoken in die eigene (signierte) Session eingebettet. Es ist **kein** manueller
-Setup-Schritt pro Person nötig.
+Setup-Schritt pro Person nötig, und es gibt keine Login-Beschränkung auf bestimmte Accounts — jede:r mit einem
+gültigen Jellyfin-Account kann sich anmelden.
 
-Für den Matches-Abgleich (der einzige Punkt, an dem Einblick in den Account der Partnerin/des Partners nötig ist)
-wird ein einmalig vom Server-Admin erzeugter Jellyfin-API-Key verwendet.
+Für den Matches-Abgleich und die Nutzer:innen-Liste (die einzigen Punkte, an denen Einblick in fremde Accounts
+nötig ist) wird ein einmalig vom Server-Admin erzeugter Jellyfin-API-Key verwendet.
 
 ## Setup
 
@@ -28,7 +31,6 @@ wird ein einmalig vom Server-Admin erzeugter Jellyfin-API-Key verwendet.
    - `JELLYFIN_URL`
    - `JWT_SECRET` (z.B. `openssl rand -hex 32`)
    - `JELLYFIN_API_KEY`
-   - `JELLYFIN_ALLOWED_USERS` (die zwei erlaubten Jellyfin-Benutzernamen, kommagetrennt)
 3. **Abhängigkeiten installieren**: `npm install`
 4. **Lokal starten**: `vercel dev` (startet Frontend + `/api`-Functions zusammen) oder alternativ `npm run dev`
    für nur das Frontend (dann laufen `/api`-Aufrufe ins Leere, außer ein separates `vercel dev` läuft parallel

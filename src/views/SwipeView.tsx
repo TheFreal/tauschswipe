@@ -64,8 +64,8 @@ export function SwipeView() {
   async function handleSwipe(item: SwipeItem, direction: SwipeDirection) {
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     try {
-      const { isMatch } = await api.swipe(item.id, direction);
-      if (isMatch) setMatchToast(item.name);
+      const { isMatch, matchedWith } = await api.swipe(item.id, direction);
+      if (isMatch) setMatchToast(`${item.name} (mit ${matchedWith.join(", ")})`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         logout();

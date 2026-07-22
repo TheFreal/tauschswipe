@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { authenticateByName, JellyfinApiError, JellyfinUnreachableError } from "./_lib/jellyfin.js";
-import { isAllowedUser, signSession } from "./_lib/auth.js";
+import { signSession } from "./_lib/auth.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -16,11 +16,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const result = await authenticateByName(username, password);
-
-    if (!isAllowedUser(result.User.Name)) {
-      res.status(403).json({ error: "not_allowed" });
-      return;
-    }
 
     const token = await signSession({
       sub: result.User.Id,

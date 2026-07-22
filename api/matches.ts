@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getItems, JellyfinApiError, JellyfinUnreachableError } from "./_lib/jellyfin.js";
 import { AuthError, requireSession } from "./_lib/auth.js";
-import { adminApiKey, resolvePartnerUserId } from "./_lib/partner.js";
+import { adminApiKey } from "./_lib/users.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "GET") {
@@ -11,14 +11,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const session = await requireSession(req);
-    const partnerUserId = await resolvePartnerUserId(session.username);
-
-    if (!partnerUserId) {
-      res.status(200).json({ matches: [] });
+    const withUserId = req.query.withUserId;
+    if (typeof withUserId !== "string" || !withUserId) {
+      res.status(400).json({ error: "missing_with_user_id" });
       return;
     }
 
-    const [own, partner] = await Promise.all([
+    const [own, other] = await Promise.all([
       getItems(session.jellyfinToken, {
         Filters: "Likes",
         Recursive: true,
@@ -26,7 +25,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         Fields: "ProductionYear",
       }),
       getItems(adminApiKey(), {
-        userId: partnerUserId,
+        userId: withUserId,
         Filters: "Likes",
         Recursive: true,
         IncludeItemTypes: "Movie,Series",
@@ -34,8 +33,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }),
     ]);
 
-    const partnerLikedIds = new Set(partner.Items.map((item) => item.Id));
-    const matches = own.Items.filter((item) => partnerLikedIds.has(item.Id)).map((item) => ({
+    const otherLikedIds = new Set(other.Items.map((item) => item.Id));
+    const matches = own.Items.filter((item) => otherLikedIds.has(item.Id)).map((item) => ({
       id: item.Id,
       name: item.Name,
       type: item.Type,

@@ -1,11 +1,17 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getItems, JellyfinApiError, JellyfinUnreachableError, setRating } from "./_lib/jellyfin.js";
 import { AuthError, requireSession } from "./_lib/auth.js";
-import { adminApiKey, resolvePartnerUserId } from "./_lib/partner.js";
+import { adminApiKey, listOtherUsers } from "./_lib/users.js";
+import type { JellyfinUser } from "./_lib/types.js";
 
-async function partnerAlreadyLikes(itemId: string, partnerUserId: string): Promise<boolean> {
-  const { Items } = await getItems(adminApiKey(), { Ids: itemId, userId: partnerUserId });
-  return Items[0]?.UserData?.Likes === true;
+async function usersWhoAlreadyLike(itemId: string, otherUsers: JellyfinUser[]): Promise<string[]> {
+  const results = await Promise.all(
+    otherUsers.map(async (user) => {
+      const { Items } = await getItems(adminApiKey(), { Ids: itemId, userId: user.Id });
+      return Items[0]?.UserData?.Likes === true ? user.Name : null;
+    }),
+  );
+  return results.filter((name): name is string => name !== null);
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -24,15 +30,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     await setRating(session.jellyfinToken, itemId, direction === "like");
 
-    let isMatch = false;
+    let matchedWith: string[] = [];
     if (direction === "like") {
-      const partnerUserId = await resolvePartnerUserId(session.username);
-      if (partnerUserId) {
-        isMatch = await partnerAlreadyLikes(itemId, partnerUserId);
-      }
+      const otherUsers = await listOtherUsers(session.sub);
+      matchedWith = await usersWhoAlreadyLike(itemId, otherUsers);
     }
 
-    res.status(200).json({ ok: true, isMatch });
+    res.status(200).json({ ok: true, isMatch: matchedWith.length > 0, matchedWith });
   } catch (err) {
     if (err instanceof AuthError) {
       res.status(401).json({ error: "unauthorized" });
